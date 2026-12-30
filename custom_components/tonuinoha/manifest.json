@@ -8,7 +8,6 @@
   "documentation": "https://github.com/GyroGearl00se/TonuinoHA",
   "integration_type": "service",
   "iot_class": "local_push",
-  "requirements": [],
   "issue_tracker": "https://github.com/GyroGearl00se/TonuinoHA/issues",
   "version": "1.0.0"
 }
