@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up TonuinoHA",
+        "description": "Configure the ESPHome event type and an optional fallback media player for NFC Music Boxes that do not send a media_player entity in their event.",
+        "data": {
+          "event_type": "ESPHome Event Type",
+          "default_media_player": "Default Media Player (optional)"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "TonuinoHA is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "TonuinoHA Options",
+        "data": {
+          "event_type": "ESPHome Event Type",
+          "default_media_player": "Default Media Player (optional)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_uid": {
+        "name": "Last NFC UID"
+      },
+      "mapping_count": {
+        "name": "Mapped Tags"
+      }
+    }
+  }
+}

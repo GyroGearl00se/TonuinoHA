@@ -1,0 +1,92 @@
+bind_tag:
+  name: Bind NFC tag
+  description: Assign a media source item (MP3, folder, radio stream, etc.) to an NFC tag UID.
+  fields:
+    uid:
+      name: NFC UID
+      description: The UID of the NFC tag (e.g. 04:AB:CD:12:34:56:78).
+      required: true
+      example: "04:AB:CD:12:34:56:78"
+      selector:
+        text:
+    media_content_id:
+      name: Media Content ID
+      description: Home Assistant Media Source ID or stream URL.
+      required: true
+      example: "media-source://media_source/local/story.mp3"
+      selector:
+        text:
+    title:
+      name: Title
+      description: Optional display name for the mapping.
+      required: false
+      example: "Gute Nacht Geschichte"
+      selector:
+        text:
+    media_content_type:
+      name: Media Content Type
+      description: Media content type passed to media_player.play_media (default music).
+      required: false
+      default: music
+      selector:
+        text:
+    mode:
+      name: Playback Mode
+      description: single (one file/stream), random (random item from folder), or album (all items in folder in order).
+      required: false
+      default: single
+      selector:
+        select:
+          options:
+            - single
+            - random
+            - album
+    thumbnail:
+      name: Thumbnail URL
+      description: Optional thumbnail image URL.
+      required: false
+      selector:
+        text:
+
+unbind_tag:
+  name: Unbind NFC tag
+  description: Remove a stored NFC tag mapping.
+  fields:
+    uid:
+      name: NFC UID
+      description: The UID of the NFC tag to remove.
+      required: true
+      example: "04:AB:CD:12:34:56:78"
+      selector:
+        text:
+
+play_tag:
+  name: Play NFC tag
+  description: Play the media mapped to an NFC tag UID on a media_player.
+  fields:
+    uid:
+      name: NFC UID
+      description: The UID of the mapped NFC tag.
+      required: true
+      example: "04:AB:CD:12:34:56:78"
+      selector:
+        text:
+    media_player:
+      name: Media Player
+      description: Target media_player entity (optional; defaults to last scanned box or default player).
+      required: false
+      selector:
+        entity:
+          domain: media_player
+
+stop:
+  name: Stop playback
+  description: Stop playback on a TonuinoHA media_player.
+  fields:
+    media_player:
+      name: Media Player
+      description: Target media_player entity (optional; defaults to last scanned box or default player).
+      required: false
+      selector:
+        entity:
+          domain: media_player

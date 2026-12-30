@@ -1,0 +1,103 @@
+substitutions:
+  name: "musicbox-kids-room"
+  friendly_name: "MusicBox Kids Room"
+  # Matches Home Assistant's generated entity_id: <friendly_name>_<media_player.name>
+  media_player_entity: "media_player.musicbox_kids_room_player"
+  volume_limit: "70"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "${friendly_name} Fallback"
+    password: !secret fallback_password
+
+captive_portal:
+
+i2c:
+  sda: GPIO14
+  scl: GPIO47
+
+# Louder ESP32-S3 Plus / TAS58xx board + PN5180 NFC reader
+external_components:
+  - source:
+      type: git
+      url: https://github.com/GyroGearl00se/esphome-tas58xx
+      ref: main
+    components: [tas58xx]
+  - source:
+      type: git
+      url: https://github.com/GyroGearl00se/esphome-pn5180
+      ref: main
+    components: [pn5180]
+
+audio_dac:
+  - platform: tas58xx
+    address: 0x2D
+    model: louder_esp32
+    mode: BTL
+    1SPW_MODE: true
+    tas58xx_mixer_mode: STEREO
+
+speaker:
+  - platform: i2s_audio
+    id: speaker_output
+    dac_type: external
+    i2s_dout_pin: GPIO1
+    i2s_bclk_pin: GPIO2
+    i2s_lrclk_pin: GPIO3
+    bits_per_sample: 16bit
+
+media_player:
+  - platform: speaker
+    name: "Player"
+    id: tonuino_player
+    speaker: speaker_output
+    format: MP3
+    volume_min: 0%
+    volume_max: ${volume_limit}%
+
+spi:
+  clk_pin: GPIO12
+  mosi_pin: GPIO11
+  miso_pin: GPIO13
+
+pn5180:
+  cs_pin: GPIO10
+  busy_pin: GPIO6
+  reset_pin: GPIO5
+  on_tag:
+    - lambda: |-
+        id(last_uid).publish_state(x);
+    - homeassistant.event:
+        event: esphome.tonuinoha_tag_scanned
+        data:
+          uid: !lambda 'return x;'
+          media_player: "${media_player_entity}"
+          device_name: "${name}"
+          friendly_name: "${friendly_name}"
+
+text_sensor:
+  - platform: template
+    name: "Last NFC UID"
+    id: last_uid
