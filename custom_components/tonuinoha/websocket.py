@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -168,6 +167,7 @@ async def ws_play_media(
         msg.get(ATTR_MEDIA_CONTENT_TYPE, DEFAULT_MEDIA_CONTENT_TYPE),
         mode=msg.get(ATTR_MODE, MODE_SINGLE),
         uid=msg.get(ATTR_UID, ""),
+        context=connection.context(msg),
     )
     if not ok:
         connection.send_error(
