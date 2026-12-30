@@ -1,6 +1,7 @@
 {
   "domain": "tonuinoha",
   "name": "TonuinoHA",
+  "categories": ["media_entertainment.speakers_audio"],
   "codeowners": ["@GyroGearl00se"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "media_source"],
