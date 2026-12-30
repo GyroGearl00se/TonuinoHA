@@ -30,7 +30,7 @@ from .const import (
 
 def normalize_uid(uid: str) -> str:
     """Normalize an NFC UID string."""
-    return uid.strip().upper()
+    return "".join(uid.split()).replace("-", "").replace(":", "").upper()
 
 
 class TonuinoHAStore:
