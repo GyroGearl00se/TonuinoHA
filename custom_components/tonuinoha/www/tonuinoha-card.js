@@ -1019,6 +1019,7 @@ class TonuinoHACard extends HTMLElement {
           border: 1px solid var(--divider-color);
           background: var(--card-background-color);
         }
+        .mapping-row[hidden] { display: none; }
         .thumb,
         .thumb-icon {
           width: 36px;
@@ -1347,25 +1348,51 @@ class TonuinoHACard extends HTMLElement {
 
     const searchInput = this.shadowRoot.getElementById("search-input");
     const onCardSearch = (ev) => {
-      this._search = ev.detail?.value ?? ev.target?.value ?? "";
-      this._render();
-      const input = this.shadowRoot.getElementById("search-input");
-      if (input) {
-        input.focus();
-        if (typeof input.setSelectionRange === "function") {
-          const len = this._search.length;
-          input.setSelectionRange(len, len);
-        }
-      }
+      const search = ev.detail?.value ?? ev.target?.value ?? "";
+      if (search === this._search) return;
+      this._search = search;
+      this._filterMappingsList();
     };
     searchInput?.addEventListener("input", onCardSearch);
     searchInput?.addEventListener("value-changed", onCardSearch);
     searchInput?.addEventListener("clear", () => {
       this._search = "";
-      this._render();
+      this._filterMappingsList();
     });
 
-    this.shadowRoot.querySelectorAll(".mapping-row").forEach((row) => {
+    this._bindMappingRowEvents(this.shadowRoot);
+  }
+
+  _filterMappingsList() {
+    const list = this.shadowRoot.querySelector(".list");
+    if (!list) return;
+
+    const term = this._search.trim().toLowerCase();
+    let visibleCount = 0;
+    list.querySelectorAll(".mapping-row").forEach((row) => {
+      const item = this._data.mappings[row.dataset.uid];
+      const matches =
+        !term ||
+        [item?.title, item?.uid, item?.media_content_id].some((value) =>
+          (value || "").toLowerCase().includes(term)
+        );
+      row.hidden = !matches;
+      if (matches) visibleCount += 1;
+    });
+
+    const emptyMessage = list.querySelector(".empty-list");
+    if (visibleCount === 0) {
+      const message = emptyMessage || document.createElement("div");
+      message.className = "empty-list";
+      message.textContent = this._t("empty_search_mappings");
+      if (!emptyMessage) list.append(message);
+    } else {
+      emptyMessage?.remove();
+    }
+  }
+
+  _bindMappingRowEvents(root) {
+    root.querySelectorAll(".mapping-row").forEach((row) => {
       const uid = row.dataset.uid;
       const item = this._data.mappings[uid];
       if (!item) return;
