@@ -8,7 +8,7 @@ from typing import Any
 
 from homeassistant.components.media_player import BrowseMedia
 from homeassistant.components.media_source import async_browse_media
-from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.core import Context, Event, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event
 
 from .const import (
@@ -36,12 +36,14 @@ class TonuinoHAPlaybackManager:
         self.hass = hass
         self._last_random: dict[tuple[str, str], str] = {}
         self._queues: dict[str, list[dict[str, str]]] = {}
+        self._queue_contexts: dict[str, Context | None] = {}
         self._queue_unsubs: dict[str, Any] = {}
         self._advancing: set[str] = set()
 
     def async_cancel_queue(self, media_player: str) -> None:
         """Cancel any active album queue and listener for a media_player."""
         self._queues.pop(media_player, None)
+        self._queue_contexts.pop(media_player, None)
         self._advancing.discard(media_player)
         unsub = self._queue_unsubs.pop(media_player, None)
         if unsub:
@@ -111,6 +113,8 @@ class TonuinoHAPlaybackManager:
         media_player: str,
         media_content_id: str,
         media_content_type: str = DEFAULT_MEDIA_CONTENT_TYPE,
+        *,
+        context: Context | None = None,
     ) -> None:
         """Send media_player.play_media service call."""
         await self.hass.services.async_call(
@@ -123,6 +127,7 @@ class TonuinoHAPlaybackManager:
                 or DEFAULT_MEDIA_CONTENT_TYPE,
             },
             blocking=False,
+            context=context,
         )
 
     def _ensure_queue_listener(self, media_player: str) -> None:
@@ -146,12 +151,13 @@ class TonuinoHAPlaybackManager:
                 if not queue:
                     self.async_cancel_queue(media_player)
                     return
+                context = self._queue_contexts.get(media_player)
                 next_item = queue.pop(0)
                 if not queue:
                     self.async_cancel_queue(media_player)
                 self._advancing.add(media_player)
                 self.hass.async_create_task(
-                    self._async_advance(media_player, next_item)
+                    self._async_advance(media_player, next_item, context)
                 )
 
         self._queue_unsubs[media_player] = async_track_state_change_event(
@@ -159,7 +165,10 @@ class TonuinoHAPlaybackManager:
         )
 
     async def _async_advance(
-        self, media_player: str, item: dict[str, str]
+        self,
+        media_player: str,
+        item: dict[str, str],
+        context: Context | None,
     ) -> None:
         """Play the next track from an active album queue."""
         try:
@@ -172,6 +181,7 @@ class TonuinoHAPlaybackManager:
                 media_player,
                 item[ATTR_MEDIA_CONTENT_ID],
                 item.get(ATTR_MEDIA_CONTENT_TYPE, DEFAULT_MEDIA_CONTENT_TYPE),
+                context=context,
             )
         finally:
             self._advancing.discard(media_player)
@@ -184,6 +194,7 @@ class TonuinoHAPlaybackManager:
         *,
         mode: str = MODE_SINGLE,
         uid: str = "",
+        context: Context | None = None,
     ) -> bool:
         """Play a media item or folder according to the selected mode."""
         if not media_player:
@@ -223,6 +234,7 @@ class TonuinoHAPlaybackManager:
                 media_player,
                 chosen[ATTR_MEDIA_CONTENT_ID],
                 chosen.get(ATTR_MEDIA_CONTENT_TYPE, DEFAULT_MEDIA_CONTENT_TYPE),
+                context=context,
             )
             return True
 
@@ -243,6 +255,7 @@ class TonuinoHAPlaybackManager:
             first = items.pop(0)
             if items:
                 self._queues[media_player] = items
+                self._queue_contexts[media_player] = context
                 self._ensure_queue_listener(media_player)
             _LOGGER.info(
                 "TonuinoHA: Album start on %s -> '%s' (%d more queued)",
@@ -254,6 +267,7 @@ class TonuinoHAPlaybackManager:
                 media_player,
                 first[ATTR_MEDIA_CONTENT_ID],
                 first.get(ATTR_MEDIA_CONTENT_TYPE, DEFAULT_MEDIA_CONTENT_TYPE),
+                context=context,
             )
             return True
 
@@ -264,11 +278,20 @@ class TonuinoHAPlaybackManager:
             media_content_type,
             media_player,
         )
-        await self._async_call_play(media_player, media_content_id, media_content_type)
+        await self._async_call_play(
+            media_player,
+            media_content_id,
+            media_content_type,
+            context=context,
+        )
         return True
 
     async def async_play_mapping(
-        self, media_player: str | None, mapping: dict[str, Any]
+        self,
+        media_player: str | None,
+        mapping: dict[str, Any],
+        *,
+        context: Context | None = None,
     ) -> bool:
         """Play a stored tag mapping dict."""
         return await self.async_play(
@@ -277,4 +300,5 @@ class TonuinoHAPlaybackManager:
             mapping.get(ATTR_MEDIA_CONTENT_TYPE, DEFAULT_MEDIA_CONTENT_TYPE),
             mode=mapping.get(ATTR_MODE, MODE_SINGLE),
             uid=mapping.get(ATTR_UID, ""),
+            context=context,
         )

@@ -7,12 +7,11 @@ from pathlib import Path
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
+from homeassistant.core import Context, Event, HomeAssistant, ServiceCall, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
@@ -114,6 +113,8 @@ async def _async_play_on_player(
     media_player: str | None,
     media_content_id: str,
     media_content_type: str = DEFAULT_MEDIA_CONTENT_TYPE,
+    *,
+    context: Context | None = None,
 ) -> bool:
     """Call media_player.play_media on the given player."""
     if not media_player:
@@ -138,6 +139,7 @@ async def _async_play_on_player(
             ATTR_MEDIA_CONTENT_TYPE: media_content_type or DEFAULT_MEDIA_CONTENT_TYPE,
         },
         blocking=False,
+        context=context,
     )
     return True
 
@@ -212,7 +214,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             _LOGGER.debug("TonuinoHA: Tag '%s' is not yet mapped to any media", uid)
             return
 
-        await playback.async_play_mapping(target_player, mapping)
+        await playback.async_play_mapping(
+            target_player, mapping, context=event.context
+        )
 
     unsub_event = hass.bus.async_listen(event_type, _handle_tag_event)
     domain_data["unsub_event"] = unsub_event
@@ -244,7 +248,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             or (store.last_scanned or {}).get(ATTR_MEDIA_PLAYER)
             or domain_data.get(CONF_DEFAULT_MEDIA_PLAYER)
         )
-        await playback.async_play_mapping(target, mapping)
+        await playback.async_play_mapping(target, mapping, context=call.context)
 
     async def _svc_stop(call: ServiceCall) -> None:
         target = (
@@ -261,6 +265,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             "media_stop",
             {"entity_id": target},
             blocking=False,
+            context=call.context,
         )
 
     hass.services.async_register(
